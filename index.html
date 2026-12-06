@@ -1,196 +1,328 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Greater Victoria ER waits</title>
-<style>
-  :root { --bg:#0e1a17; --card:#f6f3ec; --ink:#1a1a16; --muted:#5c584e; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:17px/1.4 "Segoe UI", Helvetica, Arial, sans-serif; background:var(--bg); color:var(--ink); }
-  header { padding:18px 16px 8px; color:#f6f3ec; }
-  header h1 { font-size:22px; margin:0 0 4px; }
-  header p, .note { margin:0; color:#c9d5d0; font-size:14px; }
-  main { padding:12px 14px 28px; max-width:520px; }
-  article { background:var(--card); border-radius:12px; padding:14px 14px 12px; margin:0 0 10px; }
-  .tip-card { display:flex; flex-direction:column; justify-content:center; width:100%; max-width:492px; min-height:125px; background:var(--card); color:var(--ink); border-radius:12px; padding:14px 14px 12px; margin:10px 0 0; font-size:14px; font-weight:400; line-height:1.35; }
-  .tip-card p { margin:0; color:var(--ink); font-size:14px; }
-  .tip-card a { color:var(--ink); font-weight:700; margin-top:6px; font-size:16px; }
-  h2 { font-size:16px; margin:0; }
-  .city { color:var(--muted); font-size:13px; margin:2px 0 8px; }
-  .wait { font-size:28px; font-weight:700; letter-spacing:-0.02em; }
-  .hours, .read, .drive { margin:6px 0 0; font-size:14px; color:var(--muted); }
-  .total { font-size:16px; font-weight:650; color:var(--ink); margin:8px 0 0; }
-  .note { margin-top:12px; }
-  h2.section { color:#f6f3ec; margin:18px 0 10px; font-size:18px; }
-  .note a { color:#f3d48a; }
-  .closed { color:#8a2e24; }
-  #status { color:#f3d48a; }
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Greater Victoria ER waits</title>
+    <meta name="description" content="Emergency department wait times for Greater Victoria hospitals, read from Island Health, with drive time from your location and nearby urgent and primary care centres.">
+    <meta name="theme-color" content="#FFFFFF">
+    <link rel="icon" href="data:,">
+    <style>
+        /* palette values match Island Health's own tokens.css */
+        :root {
+            --page: #FFFFFF;
+            --ink: #363B3D;
+            --muted: #595F61;
+            --link: #004979;
+            --accent: #34786C;
+            --frame: #8A9295;
+            --rule: #D1D5D7;
+            --danger: #97152A;
+            --ring: #004979;
+        }
+
+        html { -webkit-text-size-adjust: 100%; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font: 400 17px/1.55 "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+            background: var(--page);
+            color: var(--ink);
+            border-top: 4px solid var(--accent);
+        }
+        h1, h2 { text-wrap: balance; }
+        p { text-wrap: pretty; }
+        a { color: var(--link); text-underline-offset: 3px; text-decoration-skip-ink: auto; }
+        :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+        header { padding-block: 24px 8px; }
+        .wrap, main { max-width: 760px; margin-inline: auto; padding-inline: 16px; }
+        h1 { margin: 0 0 4px; font-size: 1.375rem; font-weight: 700; line-height: 1.15; }
+        .meta-row { display: flex; flex-wrap: wrap; gap: 0 8px; }
+        .meta-row p { margin: 0; font-size: .875rem; line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; }
+        .tip-card {
+            margin-top: 16px;
+            padding: 8px 12px;
+            border: 1px solid var(--frame);
+            border-radius: 8px;
+            font-size: .875rem;
+            line-height: 1.5;
+            color: var(--muted);
+        }
+        .tip-card p { margin: 0 0 8px; }
+        .tip-card a, .hours a {
+            display: inline-block;
+            padding-block: 12px;
+            margin-block: -12px;
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1.4;
+            text-decoration: underline;
+        }
+
+        main { padding-block-end: 32px; }
+        h2 {
+            margin-block: 32px 0;
+            padding-block-end: 8px;
+            border-block-end: 2px solid var(--accent);
+            font-size: 1.125rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        /* the clinics heading needs air in block flow; the grid gap carries it at 600px+ */
+        .clinics > h2 { margin-block-end: 16px; }
+        .hospitals article { padding: 16px 0; }
+        .hospitals article + article { border-block-start: 1px solid var(--rule); }
+        h3 { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.4; }
+        .city { margin: 4px 0 0; font-size: .875rem; line-height: 1.5; color: var(--muted); }
+        .wait {
+            margin: 8px 0 0;
+            font-size: 1.125rem;
+            font-weight: 600;
+            line-height: 1.3;
+            font-variant-numeric: tabular-nums;
+        }
+        .wait.closed { color: var(--danger); }
+        .drive, .hours { margin: 8px 0 0; font-size: .875rem; line-height: 1.5; color: var(--muted); }
+        /* empty drive lines stay hidden until the script writes them */
+        .drive:empty { display: none; }
+        .total {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--ink);
+            font-variant-numeric: tabular-nums;
+        }
+        /* hidden duplicates of #updated, never deleted: refresh_waits.py
+           rewrites all three read stamps every cycle and exits 2 without them */
+        .read { display: none; }
+
+        .notes {
+            border: 1px solid var(--frame);
+            border-radius: 12px;
+            padding: 24px;
+            margin-block-start: 32px;
+            color: var(--muted);
+        }
+        .note { margin: 0; font-size: .875rem; line-height: 1.5; }
+        .notes > .note + .note { margin-top: 12px; }
+
+        @media (min-width: 600px) {
+            .hospitals article {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: baseline;
+            }
+            .hospitals .city { margin-top: 0; margin-inline-start: 8px; }
+            .hospitals .wait { margin: 0 0 0 auto; }
+            .hospitals .drive, .hospitals .hours { flex-basis: 100%; margin-top: 4px; }
+            .clinics {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+                gap: 24px;
+            }
+            .clinics h2 { grid-column: 1 / -1; margin-block-end: 0; }
+            .clinics article { padding: 0; }
+            .notes { columns: 2; column-gap: 32px; }
+            #drive-note { column-span: all; }
+        }
+    </style>
 </head>
+
 <body>
-<header>
-  <h1>Greater Victoria ER waits</h1>
-  <div class="tip-card"><p>Ad-free and built for the community. If this tool saved you a headache today, consider buying me a coffee to keep it online.</p><a href="https://www.buymeacoffee.com/kylethomas" target="_blank" rel="noopener noreferrer">☕ Buy the dev a coffee</a></div>
-  <p class="note" id="updated">Last updated 11:31 a.m. PT, December 6, 2026</p>
-  <p id="status">From Island Health</p>
-</header>
-<main>
-  <article>
-    <h2>Victoria General Hospital</h2>
-    <p class="city">Victoria</p>
-    <p class="wait" id="vgh">5 hours 45 minutes</p>
-    <p class="drive" id="vgh-drive"></p>
-    <p class="read" id="vgh-read">Read 11:31 a.m. PT, December 6, 2026</p>
-  </article>
-  <article>
-    <h2>Royal Jubilee Hospital</h2>
-    <p class="city">Victoria</p>
-    <p class="wait" id="rjh">5 hours</p>
-    <p class="drive" id="rjh-drive"></p>
-    <p class="read" id="rjh-read">Read 11:31 a.m. PT, December 6, 2026</p>
-  </article>
-  <article>
-    <h2>Saanich Peninsula Hospital</h2>
-    <p class="city">Saanichton</p>
-    <p class="wait" id="sph">3 hours 30 minutes</p>
-    <p class="drive" id="sph-drive"></p>
-    <p class="hours">Open 7 a.m. to 10 p.m. only.</p>
-    <p class="read" id="sph-read">Read 11:31 a.m. PT, December 6, 2026</p>
-  </article>
+    <header>
+        <div class="wrap">
+            <h1>Greater Victoria ER waits</h1>
+            <div class="meta-row">
+                <p class="note" id="updated">Last updated 11:32 a.m. PT, December 6, 2026</p>
+                <p id="status">From Island Health</p>
+            </div>
+            <div class="tip-card">
+                <p>Ad-free and community-built. If it saved you a headache, a coffee keeps it online.</p>
+                <a href="https://www.buymeacoffee.com/kylethomas" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☕</span> Buy the dev a coffee</a>
+            </div>
+        </div>
+    </header>
+    <main>
+        <section class="hospitals">
+            <h2>Emergency departments</h2>
+            <article>
+                <h3>Victoria General Hospital</h3>
+                <p class="city">Victoria</p>
+                <p class="wait" id="vgh">5 hours 45 minutes</p>
+                <p class="drive" id="vgh-drive"></p>
+                <p class="read" id="vgh-read">Read 11:32 a.m. PT, December 6, 2026</p>
+            </article>
+            <article>
+                <h3>Royal Jubilee Hospital</h3>
+                <p class="city">Victoria</p>
+                <p class="wait" id="rjh">5 hours</p>
+                <p class="drive" id="rjh-drive"></p>
+                <p class="read" id="rjh-read">Read 11:32 a.m. PT, December 6, 2026</p>
+            </article>
+            <article>
+                <h3>Saanich Peninsula Hospital</h3>
+                <p class="city">Saanichton</p>
+                <p class="wait" id="sph">3 hours 30 minutes</p>
+                <p class="drive" id="sph-drive"></p>
+                <p class="hours">Open 7 a.m. to 10 p.m. only.</p>
+                <p class="read" id="sph-read">Read 11:32 a.m. PT, December 6, 2026</p>
+            </article>
+        </section>
 
-  <h2 class="section">Urgent and primary care</h2>
-  <article id="upcc-dt">
-    <h2>Downtown Victoria</h2>
-    <p class="hours">1107 Pandora Ave.</p>
-    <p class="hours">Monday to Sunday, 8:00 a.m. to 8:00 p.m.</p>
-    <p class="hours">Call 1-833-688-8722</p>
-  </article>
-  <article id="upcc-esq">
-    <h2>Esquimalt</h2>
-    <p class="hours">890 Esquimalt Road</p>
-    <p class="hours">Monday to Sunday, 8:00 a.m. to 8:00 p.m.</p>
-    <p class="hours">Call 1-833-688-8722</p>
-  </article>
-  <article id="upcc-jb">
-    <h2>James Bay</h2>
-    <p class="hours">Unit B - 547 Michigan Street</p>
-    <p class="hours">Monday to Sunday, 8:00 a.m. to 8:00 p.m.</p>
-    <p class="hours">Call 1-833-688-8722</p>
-  </article>
-  <article id="upcc-ws">
-    <h2>Westshore</h2>
-    <p class="hours">582 Goldstream Avenue</p>
-    <p class="hours">Monday to Sunday, 8:00 a.m. to 8:00 p.m.</p>
-    <p class="hours">Call 1-833-688-8722</p>
-  </article>
-  <article id="upcc-gorge">
-    <h2>Gorge</h2>
-    <p class="hours">63 Gorge Road East</p>
-    <p class="hours">Monday to Sunday, 8:00 a.m. to 8:00 p.m.</p>
-    <p class="hours">Call 1-833-688-8722</p>
-  </article>
-  <article id="upcc-nq">
-    <h2>North Quadra</h2>
-    <p class="hours">100-4420 Chatterton Way</p>
-    <p class="hours">Monday to Sunday, 8:00 a.m. to 8:00 p.m.</p>
-    <p class="hours">Call 1-833-688-8722</p>
-  </article>
-  <p class="note">These clinics are for non-life-threatening care. Call ahead for a same-day appointment. No capacity or wait is shown.</p>
-  <p class="note">Waits are estimates for non-urgent visits. Serious cases jump the queue. Call 911 for an emergency.</p>
-  <p class="note">Source: <a href="https://www.islandhealth.ca/find-care">Island Health, Need care now</a>.</p>
-</main>
-<script>
-const PLACES = {
-  vgh: { lon: -123.4319, lat: 48.4676, name: "Victoria General" },
-  rjh: { lon: -123.3278, lat: 48.4334, name: "Royal Jubilee" },
-  sph: { lon: -123.4172, lat: 48.5663, name: "Saanich Peninsula" }
-};
-const CLINICS = {
-  "upcc-dt": { lon: -123.3526929, lat: 48.4265252 },
-  "upcc-esq": { lon: -123.4007940, lat: 48.4311651 },
-  "upcc-jb": { lon: -123.3712933, lat: 48.4167121 },
-  "upcc-ws": { lon: -123.4871894, lat: 48.4468231 },
-  "upcc-gorge": { lon: -123.3882705, lat: 48.4416775 },
-  "upcc-nq": { lon: -123.3831764, lat: 48.4873645 }
-};
-function addClinicDrive(lat, lon) {
-  Object.entries(CLINICS).forEach(([id, place]) => {
-    const url = "https://router.project-osrm.org/route/v1/driving/" +
-      lon + "," + lat + ";" + place.lon + "," + place.lat + "?overview=false";
-    fetch(url).then(r => {
-      if (!r.ok) throw new Error("route " + r.status);
-      return r.json();
-    }).then(data => {
-      const sec = data && data.routes && data.routes[0] && data.routes[0].duration;
-      if (!sec && sec !== 0) throw new Error("no route");
-      const drive = Math.max(1, Math.round(sec / 60));
-      const card = document.getElementById(id);
-      if (!card || card.querySelector(".drive")) return;
-      const line = document.createElement("p");
-      line.className = "drive";
-      line.textContent = "Drive about " + fmt(drive) + ".";
-      card.appendChild(line);
-    }).catch(() => {});
-  });
-}
-function waitMinutes(text) {
-  if (/closed/i.test(text)) return null;
-  const h = text.match(/(\d+)\s*hours?/i);
-  const m = text.match(/(\d+)\s*minutes?/i);
-  if (!h && !m) return null;
-  return (h ? Number(h[1]) : 0) * 60 + (m ? Number(m[1]) : 0);
-}
-function fmt(mins) {
-  const h = Math.floor(mins / 60), m = mins % 60;
-  if (h && m) return h + " h " + m + " min";
-  if (h) return h + " h";
-  return m + " min";
-}
-function showRaw(msg) {
-  document.getElementById("drive-note").textContent = msg;
-}
-function addDrive(lat, lon) {
-  const jobs = Object.entries(PLACES).map(([id, place]) => {
-    const url = "https://router.project-osrm.org/route/v1/driving/" +
-      lon + "," + lat + ";" + place.lon + "," + place.lat + "?overview=false";
-    return fetch(url).then(r => {
-      if (!r.ok) throw new Error("route " + r.status);
-      return r.json();
-    }).then(data => {
-      const sec = data && data.routes && data.routes[0] && data.routes[0].duration;
-      if (!sec && sec !== 0) throw new Error("no route");
-      const drive = Math.max(1, Math.round(sec / 60));
-      const el = document.getElementById(id);
-      const line = document.getElementById(id + "-drive");
-      const wait = waitMinutes(el.textContent);
-      if (wait == null) {
-        line.textContent = "Drive about " + fmt(drive) + ". No total while closed.";
-        return;
-      }
-      line.innerHTML = "Drive about " + fmt(drive) + ". <span class='total'>About " + fmt(wait + drive) + " with the drive.</span>";
-    });
-  });
-  return Promise.all(jobs);
-}
-const note = document.createElement("p");
-note.className = "note";
-note.id = "drive-note";
-note.textContent = "Asking for your location to add drive time.";
-document.querySelector("main").insertBefore(note, document.querySelector("main .note"));
-if (!navigator.geolocation) {
-  showRaw("Location is not available. Showing the ER wait only.");
-} else {
-  navigator.geolocation.getCurrentPosition(pos => {
-    addClinicDrive(pos.coords.latitude, pos.coords.longitude);
-    addDrive(pos.coords.latitude, pos.coords.longitude)
-      .then(() => { note.textContent = "Drive time is from your location just now. It is added only when the department shows a wait."; })
-      .catch(() => { showRaw("Drive time could not be calculated. Showing the ER wait only."); });
-  }, () => {
-    showRaw("Location was denied. Showing the ER wait only.");
-  }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 });
-}
+        <section class="clinics">
+            <h2>Urgent &amp; primary care centres</h2>
+            <!-- no empty .drive placeholders here: the script guard treats any existing .drive as added -->
+            <article id="upcc-dt">
+                <h3>Downtown Victoria</h3>
+                <p class="hours">1107 Pandora Ave.</p>
+                <p class="hours">Mon–Sun, 8 a.m.–8 p.m.</p>
+                <p class="hours"><a href="tel:+18336888722">Call 1-833-688-8722</a></p>
+            </article>
+            <article id="upcc-esq">
+                <h3>Esquimalt</h3>
+                <p class="hours">890 Esquimalt Road</p>
+                <p class="hours">Mon–Sun, 8 a.m.–8 p.m.</p>
+                <p class="hours"><a href="tel:+18336888722">Call 1-833-688-8722</a></p>
+            </article>
+            <article id="upcc-jb">
+                <h3>James Bay</h3>
+                <p class="hours">Unit B - 547 Michigan Street</p>
+                <p class="hours">Mon–Sun, 8 a.m.–8 p.m.</p>
+                <p class="hours"><a href="tel:+18336888722">Call 1-833-688-8722</a></p>
+            </article>
+            <article id="upcc-ws">
+                <h3>Westshore</h3>
+                <p class="hours">582 Goldstream Avenue</p>
+                <p class="hours">Mon–Sun, 8 a.m.–8 p.m.</p>
+                <p class="hours"><a href="tel:+18336888722">Call 1-833-688-8722</a></p>
+            </article>
+            <article id="upcc-gorge">
+                <h3>Gorge</h3>
+                <p class="hours">63 Gorge Road East</p>
+                <p class="hours">Mon–Sun, 8 a.m.–8 p.m.</p>
+                <p class="hours"><a href="tel:+18336888722">Call 1-833-688-8722</a></p>
+            </article>
+            <article id="upcc-nq">
+                <h3>North Quadra</h3>
+                <p class="hours">100-4420 Chatterton Way</p>
+                <p class="hours">Mon–Sun, 8 a.m.–8 p.m.</p>
+                <p class="hours"><a href="tel:+18336888722">Call 1-833-688-8722</a></p>
+            </article>
+        </section>
 
-</script>
+        <section class="notes">
+            <p class="note">These clinics are for non-life-threatening care. Call ahead for a same-day appointment. No capacity or wait is shown.</p>
+            <p class="note">Waits are estimates for non-urgent visits. Serious cases jump the queue. Call 911 for an emergency.</p>
+            <p class="note">Source: <a href="https://www.islandhealth.ca/find-care">Island Health, Need care now</a>.</p>
+        </section>
+    </main>
+    <script>
+        const PLACES = {
+            vgh: { lon: -123.4319, lat: 48.4676, name: "Victoria General" },
+            rjh: { lon: -123.3278, lat: 48.4334, name: "Royal Jubilee" },
+            sph: { lon: -123.4172, lat: 48.5663, name: "Saanich Peninsula" }
+        };
+        const CLINICS = {
+            "upcc-dt": { lon: -123.3526929, lat: 48.4265252 },
+            "upcc-esq": { lon: -123.4007940, lat: 48.4311651 },
+            "upcc-jb": { lon: -123.3712933, lat: 48.4167121 },
+            "upcc-ws": { lon: -123.4871894, lat: 48.4468231 },
+            "upcc-gorge": { lon: -123.3882705, lat: 48.4416775 },
+            "upcc-nq": { lon: -123.3831764, lat: 48.4873645 }
+        };
+        function fetchMinutes(lat, lon, place) {
+            return fetch("https://router.project-osrm.org/route/v1/driving/" +
+                lon + "," + lat + ";" + place.lon + "," + place.lat + "?overview=false").then(r => {
+                    if (!r.ok) throw new Error("route " + r.status);
+                    return r.json();
+                }).then(data => {
+                    const sec = data && data.routes && data.routes[0] && data.routes[0].duration;
+                    if (!sec && sec !== 0) throw new Error("no route");
+                    return Math.max(1, Math.round(sec / 60));
+                });
+        }
+        function waitMinutes(text) {
+            if (/closed/i.test(text)) return null;
+            const h = text.match(/(\d+)\s*hours?/i);
+            const m = text.match(/(\d+)\s*minutes?/i);
+            if (!h && !m) return null;
+            return (h ? Number(h[1]) : 0) * 60 + (m ? Number(m[1]) : 0);
+        }
+        function fmt(mins) {
+            const NB = "\u00A0";
+            const h = Math.floor(mins / 60), m = mins % 60;
+            if (h && m) return h + NB + "h " + m + NB + "min";
+            if (h) return h + NB + "h";
+            return m + NB + "min";
+        }
+        function addClinicDrive(lat, lon) {
+            return Object.entries(CLINICS).map(([id, place]) => {
+                return fetchMinutes(lat, lon, place).then(drive => {
+                    const card = document.getElementById(id);
+                    if (!card || card.querySelector(".drive")) return "ok";
+                    const line = document.createElement("p");
+                    line.className = "drive";
+                    line.textContent = "Drive about " + fmt(drive) + ".";
+                    card.appendChild(line);
+                    return "ok";
+                }).catch(() => "fail");
+            });
+        }
+        function addDrive(lat, lon) {
+            return Object.entries(PLACES).map(([id, place]) => {
+                return fetchMinutes(lat, lon, place).then(drive => {
+                    const el = document.getElementById(id);
+                    const line = document.getElementById(id + "-drive");
+                    const wait = waitMinutes(el.textContent);
+                    if (wait == null) {
+                        const closed = el.classList.contains("closed");
+                        line.textContent = "Drive about " + fmt(drive) + ". " + (closed ? "No total while closed." : "No total while the wait isn't listed.");
+                        return "ok";
+                    }
+                    line.innerHTML = "Drive about " + fmt(drive) + ". <span class='total'>Door to door: about " + fmt(wait + drive) + ".</span>";
+                    return "ok";
+                }).catch(() => "fail");
+            });
+        }
+        function showRaw(msg) {
+            const el = document.getElementById("drive-note");
+            if (!el) return;
+            el.textContent = msg;
+        }
+        const note = document.createElement("p");
+        note.className = "note";
+        note.id = "drive-note";
+        note.setAttribute("role", "status");
+        note.textContent = "Asking for your location to add drive time.";
+        const panel = document.querySelector("main section.notes");
+        if (panel) {
+            panel.prepend(note);
+        } else {
+            const mainEl = document.querySelector("main");
+            mainEl.insertBefore(note, mainEl.querySelector(":scope > .note"));
+        }
+        if (!navigator.geolocation) {
+            showRaw("Location isn't available on this device. Showing the ER wait only.");
+        } else {
+            navigator.geolocation.getCurrentPosition(pos => {
+                const jobs = addClinicDrive(pos.coords.latitude, pos.coords.longitude)
+                    .concat(addDrive(pos.coords.latitude, pos.coords.longitude));
+                Promise.allSettled(jobs).then(results => {
+                    const failed = results.filter(r => r.status !== "fulfilled" || r.value !== "ok").length;
+                    if (failed === 0) {
+                        showRaw("Drive time is from your location just now. It is added only when the department shows a wait.");
+                    } else if (failed === jobs.length) {
+                        showRaw("Drive time couldn't be added right now. Showing the ER wait only.");
+                    } else {
+                        showRaw("Some drive times couldn't be added. Showing the rest.");
+                    }
+                });
+            }, () => {
+                showRaw("Location wasn't shared. Showing the ER wait only.");
+            }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 });
+        }
+    </script>
 </body>
+
 </html>
